@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f0">
+  <title>たんぱく質を計算するくん</title>
+  <style>
+    :root {
+      --bg: #f7f5f0; --paper: #fffefa; --ink: #292d2a; --muted: #777d76;
+      --line: #e8e5dc; --green: #547b61; --green-dark: #3f634c;
+      --green-pale: #edf3ed; --orange: #d28b55; --danger: #b65e55;
+      --shadow: 0 8px 26px rgba(42,48,40,.055);
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    .wrap { max-width:760px; margin:0 auto; padding:24px 16px 56px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px; }
+    h1 { margin:0; font-size:clamp(23px,5vw,30px); letter-spacing:.02em; }
+    .subtitle { color:var(--muted); font-size:13px; margin-top:5px; }
+    .tabs { display:flex; gap:6px; background:#eeece5; padding:5px; border-radius:14px; margin:20px 0; }
+    .tab { flex:1; border:0; background:transparent; color:var(--muted); padding:11px 8px; border-radius:10px; font-weight:650; font-size:14px; }
+    .tab.active { background:var(--paper); color:var(--green-dark); box-shadow:0 2px 8px rgba(0,0,0,.05); }
+    .panel { display:none; } .panel.active { display:block; }
+    .card { background:var(--paper); border:1px solid var(--line); border-radius:18px; padding:18px; box-shadow:var(--shadow); margin-bottom:14px; }
+    .total-card { background:var(--green-pale); border:1px solid #dce8dc; }
+    .eyebrow { color:var(--muted); font-size:12px; font-weight:650; letter-spacing:.04em; }
+    .total { display:flex; align-items:baseline; gap:6px; margin:3px 0 0; color:var(--green-dark); }
+    .total strong { font-size:42px; line-height:1.2; font-variant-numeric:tabular-nums; }
+    .total span { font-size:16px; font-weight:700; }
+    .section-title { margin:0 0 13px; font-size:17px; }
+    .field-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    label { display:block; font-size:12px; color:var(--muted); margin:0 0 6px; font-weight:650; }
+    input,select { width:100%; border:1px solid var(--line); border-radius:11px; padding:12px; background:#fff; color:var(--ink); outline:none; }
+    input:focus,select:focus { border-color:#91ad96; box-shadow:0 0 0 3px #edf3ed; }
+    .full { grid-column:1/-1; }
+    .hint { color:var(--muted); font-size:12px; line-height:1.55; margin:8px 0 0; }
+    .btn { border:0; border-radius:11px; padding:12px 15px; font-weight:700; }
+    .btn-primary { color:white; background:var(--green); }
+    .btn-primary:hover { background:var(--green-dark); }
+    .btn-light { color:var(--green-dark); background:var(--green-pale); }
+    .btn-quiet { color:var(--muted); background:transparent; padding:8px; }
+    .btn-danger { color:var(--danger); background:#fbefed; }
+    .btn:disabled, input:disabled, select:disabled { opacity:.48; cursor:not-allowed; }
+    .btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+    .btn-row .btn-primary { flex:1; }
+    .food-list { display:flex; flex-direction:column; gap:9px; }
+    .food-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:12px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line); }
+    .food-row:last-child { border-bottom:0; }
+    .food-name { font-weight:700; overflow-wrap:anywhere; }
+    .food-meta { color:var(--muted); font-size:12px; margin-top:3px; }
+    .food-protein { font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .icon-btn { border:0; background:transparent; color:var(--muted); padding:6px; font-size:17px; }
+    .icon-btn:hover { color:var(--danger); }
+    .empty { color:var(--muted); text-align:center; padding:22px 8px; font-size:13px; }
+    .search-row { display:flex; gap:8px; margin-bottom:12px; }
+    .search-row input { flex:1; min-width:0; }
+    .food-pick { display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--line); }
+    .food-pick:last-child { border-bottom:0; }
+    .food-pick-main { flex:1; min-width:0; }
+    .food-pick small { display:block; color:var(--muted); margin-top:3px; }
+    .pill { font-size:11px; color:var(--green-dark); background:var(--green-pale); border-radius:99px; padding:4px 8px; white-space:nowrap; }
+    .star { color:var(--orange); }
+    .muted { color:var(--muted); }
+    .notice { border-radius:12px; background:#f6f2e9; color:#75654c; padding:11px 13px; font-size:12px; line-height:1.6; }
+    .hidden { display:none !important; }
+    .modal-backdrop { position:fixed; inset:0; background:rgba(28,32,28,.35); display:none; align-items:flex-end; justify-content:center; padding:12px; z-index:5; }
+    .modal-backdrop.open { display:flex; }
+    .modal { width:min(100%,560px); background:var(--paper); border-radius:20px; padding:20px; max-height:90vh; overflow:auto; }
+    .modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+    .modal-head h2 { font-size:18px; margin:0; }
+    .file-label { display:inline-flex; align-items:center; justify-content:center; }
+    .file-label input { display:none; }
+    footer { color:var(--muted); font-size:11px; text-align:center; margin-top:24px; }
+    @media (max-width:480px) {
+      .wrap { padding:18px 13px 40px; }
+      .card { padding:15px; }
+      .field-grid { gap:10px; }
+      .food-row { gap:7px; }
+      .tab { font-size:12px; padding:10px 4px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="wrap" id="syncGate"><div class="card"><h1>たんぱく質を計算するくん</h1><p id="syncMessage">共有データに接続してください。</p><label>メールアドレス</label><input id="syncEmail" type="email" autocomplete="username"><label>パスワード</label><input id="syncPassword" type="password" autocomplete="current-password"><div class="btn-row"><button class="btn btn-primary" id="syncLogin">ログイン</button></div></div></section><main class="wrap" id="appMain" hidden>
+    <header>
+      <div>
+        <h1>たんぱく質を計算するくん</h1>
+        <div class="subtitle">食べる量から、たんぱく質量をかんたん計算。</div><div class="hint">初期登録値は参考値です。実際の食品表示を確認してください。</div>
+      </div>
+      <span aria-hidden="true" style="font-size:30px">🥚</span>
+    </header>
+
+    <div class="notice" id="syncStatus" role="status"></div><button class="btn btn-quiet" id="syncLogout">ログアウト</button><nav class="tabs" aria-label="メニュー">
+      <button class="tab active" data-tab="calc">計算する</button>
+      <button class="tab" data-tab="favorites">お気に入り</button>
+      <button class="tab" data-tab="manage">食品データ</button>
+    </nav>
+
+    <section id="panel-calc" class="panel active">
+      <div class="card total-card">
+        <div class="eyebrow">今回食べるものの合計たんぱく質量</div>
+        <div class="total"><strong id="totalValue">0.00</strong><span>g</span></div>
+        <div class="hint" id="totalCount">食品 0品</div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">今回食べるものを選ぶ</h2>
+        <div>
+          <label for="foodFilter">食品名で絞り込み</label><input id="foodFilter" type="search" placeholder="例：鶏" autocomplete="off" style="margin-bottom:10px"><label for="foodSelect">食べるもの</label>
+          <select id="foodSelect">
+            <option value="">ここから選んでね</option>
+          </select><div id="selectedMaker" class="hint hidden"></div>
+        </div>
+        <div class="field-grid" style="margin-top:14px">
+          <div>
+            <label for="entryAmount">食べる量（g）</label>
+            <input id="entryAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="例：70" disabled>
+          </div>
+          <div class="total-card" style="border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;justify-content:center">
+            <div class="eyebrow">たんぱく質量</div>
+            <div class="total" style="margin:0"><strong id="previewProtein" style="font-size:27px">—</strong><span>g</span></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="addEntry" disabled>＋ 今回食べるものに追加</button>
+        </div>
+        <div style="margin-top:15px">
+          <button class="btn btn-quiet" id="toggleManual" type="button">＋ 食品データにないものを入力する</button>
+        </div>
+        <div id="manualEntry" class="hidden" style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line)">
+          <div class="field-grid">
+            <div class="full"><label for="manualName">食べるもの</label><input id="manualName" placeholder="例：手作りおかゆ"></div>
+            <div><label for="manualAmount">食べる量（g）</label><input id="manualAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="例：70"></div>
+            <div><label for="manualBase">基準重量（g）</label><input id="manualBase" type="text" inputmode="decimal" autocomplete="off" value="100"></div>
+            <div class="full"><label for="manualProtein">基準重量あたりのたんぱく質（g）</label><input id="manualProtein" type="text" inputmode="decimal" autocomplete="off" placeholder="例：5.2"></div>
+          </div>
+          <p class="hint">栄養表示の基準重量とたんぱく質量を入力してね。</p>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="addManualEntry">今回食べるものに追加</button>
+            <button class="btn btn-light" id="saveManualFood">追加して食品データにも保存</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <h2 class="section-title" style="margin:0">今回食べるもの</h2>
+          <button class="btn btn-quiet" id="clearEntries">すべてクリア</button>
+        </div>
+        <div id="entries" class="food-list"></div><div style="border-top:1px solid var(--line);padding-top:12px;margin-top:10px;display:flex;justify-content:space-between;font-weight:750">合計たんぱく質 <span id="listTotal">0.00g</span></div>
+      </div>
+    </section>
+
+    <section id="panel-favorites" class="panel">
+      <div class="card">
+        <h2 class="section-title">お気に入り食品</h2>
+        <p class="hint" style="margin-top:-5px">よく使う食品をここから選んで、食べる量を入力できるよ。</p>
+        <div id="favoriteList" class="food-list"></div>
+      </div>
+    </section>
+
+    <section id="panel-manage" class="panel">
+      <div class="card">
+        <h2 class="section-title">食品データを管理</h2>
+        <div class="btn-row" style="margin-top:0">
+          <button class="btn btn-light" id="newFood">＋ 食品を登録</button>
+          <label class="btn btn-light file-label">CSVをインポート<input id="importCsv" type="file" accept=".csv,text/csv"></label>
+          <button class="btn btn-light" id="exportCsv">CSVを書き出す</button>
+        </div>
+        <p class="hint">CSVは「食品名,基準重量g,たんぱく質g,メーカー,正式な商品名,情報源」の列に対応。文字コードはUTF-8がおすすめ。</p>
+      </div>
+      <div class="card">
+        <div class="search-row"><input id="manageSearch" type="search" placeholder="登録食品を検索"></div>
+        <div id="manageList" class="food-list"></div>
+      </div>
+      <div class="notice">食品データと計算内容は共有されます。CSVでバックアップできます。</div>
+    </section>
+    <footer>たんぱく質を計算するくん · 家族でデータを共有</footer>
+  </main>
+
+  <div class="modal-backdrop" id="deleteModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+      <h2 id="deleteTitle">食品データを削除</h2>
+      <p id="deleteMessage"></p><p class="hint">今回食べるものの計算内容は残ります。</p>
+      <div class="btn-row"><button type="button" class="btn btn-danger" id="confirmDelete">削除する</button><button type="button" class="btn btn-light" id="cancelDelete">キャンセル</button></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="foodModal">
+    <div class="modal">
+      <div class="modal-head"><h2 id="modalTitle">食品を登録</h2><button class="icon-btn" id="closeModal" aria-label="閉じる">✕</button></div>
+      <div class="field-grid">
+        <div class="full"><label for="modalName">食品名 *</label><input id="modalName" placeholder="例：絹ごし豆腐"></div>
+        <div><label for="modalBase">基準重量（g）*</label><input id="modalBase" type="text" inputmode="decimal" autocomplete="off" value="100"></div>
+        <div><label for="modalProtein">たんぱく質（g）*</label><input id="modalProtein" type="text" inputmode="decimal" autocomplete="off"></div>
+        <div><label for="modalMaker">メーカー</label><input id="modalMaker" placeholder="例：和光堂"></div>
+        <div><label for="modalProduct">正式な商品名</label><input id="modalProduct" placeholder="パッケージ記載の商品名など"></div>
+        <div class="full"><label for="modalSource">情報源URL・メモ</label><input id="modalSource" placeholder="公式サイトURLなど"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="saveModal">保存する</button>
+        <button class="btn btn-light" id="cancelModal">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const STORAGE_FOODS = 'protein-kun-foods-v1';
+  const STORAGE_ENTRIES = 'protein-kun-entries-v1';
+  const starterFoods = [
+    {id:'rice',name:'ごはん（白米）',base:100,protein:2.5,maker:'',product:'',source:'',favorite:true},
+    {id:'bread',name:'食パン',base:100,protein:9.0,maker:'',product:'',source:'',favorite:true},
+    {id:'silken-tofu',name:'絹ごし豆腐',base:100,protein:5.3,maker:'',product:'',source:'',favorite:true},
+    {id:'firm-tofu',name:'木綿豆腐',base:100,protein:7.0,maker:'',product:'',source:'',favorite:false},
+    {id:'egg',name:'鶏卵（全卵）',base:100,protein:12.2,maker:'',product:'',source:'',favorite:true},
+    {id:'chicken',name:'鶏むね肉（皮なし・生）',base:100,protein:23.3,maker:'',product:'',source:'',favorite:false},
+    {id:'salmon',name:'鮭（生）',base:100,protein:20.1,maker:'',product:'',source:'',favorite:false}
+  ];
+  let foods = load(STORAGE_FOODS, starterFoods);
+  let entries = load(STORAGE_ENTRIES, []);
+  entries = entries.map(e=>({...e,maker:entryMaker(e)}));
+  let editingId = null;
+  function load(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : structuredClone(fallback); }
+    catch { return structuredClone(fallback); }
+  }
+  const PROJECT_URL='https://hpybzeetomwrbayosqsu.supabase.co';
+  const PUBLISHABLE_KEY='sb_publishable_rsb3Hbf9D4B_aB69aYIPEQ_XU2IuYoe';
+  let client=null, revision=null, busy=false, connected=false, epoch=0;
+  const status=t=>$('syncStatus').textContent=t;
+  function lock(v){busy=v;$('appMain').inert=v;}
+  function cache(){try{localStorage.setItem(STORAGE_FOODS,JSON.stringify(foods));localStorage.setItem(STORAGE_ENTRIES,JSON.stringify(entries));}catch{}}
+  async function pull(){
+    if(!connected||busy||document.querySelector(".modal-backdrop.open"))return;
+    const e=epoch;
+    const {data,error}=await client.from('family_state').select('foods,entries,revision').eq('id',1).single();
+    if(e!==epoch||busy||!connected)return;
+    if(error){status('同期できません。通信を確認してください。');return;}
+    if(revision!==data.revision){foods=data.foods;entries=data.entries;revision=data.revision;cache();renderAll();}
+    status('共有データに接続済み');
+  }
+  async function save(){
+    if(!connected||busy)return;
+    lock(true);status('保存中…');
+    try{
+      const {data,error}=await client.from('family_state').update({foods,entries,revision:revision+1}).eq('id',1).eq('revision',revision).select('revision');
+      if(error||!data?.length)throw new Error(error?.message||'別の端末で更新されました');
+      revision=data[0].revision;cache();status('同期済み');
+    }catch(err){revision=null;alert('保存できませんでした。共有データを再取得します。入力内容を確認して再操作してください。');status('保存失敗');}
+    finally{lock(false);await pull();if(revision===null){connected=false;$('appMain').hidden=true;$('syncGate').hidden=false;$('syncMessage').textContent='再ログインしてください。';}}
+  }
+  async function enter(){
+    const {data,error}=await client.from('family_state').select('foods,entries,revision').eq('id',1).single();
+    if(error)throw error;
+    if(data.revision===0 && !data.foods.length && !data.entries.length){
+      if(confirm('共有データは空です。この端末の既存データ（初期サンプルを含む場合があります）を共有先に移しますか？')){
+        const {data:updated,error:err}=await client.from('family_state').update({foods,entries,revision:1}).eq('id',1).eq('revision',0).select('revision');if(err||!updated?.length)throw new Error('初期移行に失敗しました。再ログインしてください。');
+      }
+    }
+    revision=null;connected=true;epoch++;$('syncGate').hidden=true;$('appMain').hidden=false;await pull();if(revision===null){connected=false;$('appMain').hidden=true;$('syncGate').hidden=false;throw new Error('共有データを取得できません');}
+  }
+  async function login(){
+    $('syncLogin').disabled=true;
+    try{const url=PROJECT_URL,key=PUBLISHABLE_KEY;if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(url))throw new Error('Project URLを確認してください');
+      client=client||supabase.createClient(url,key);const {error}=await client.auth.signInWithPassword({email:$('syncEmail').value.trim(),password:$('syncPassword').value});if(error)throw error;
+      $('syncPassword').value='';await enter();
+    }catch(e){$('syncMessage').textContent='接続失敗：'+e.message;}finally{$('syncLogin').disabled=false;}
+  }
+  $('syncLogin').onclick=login;
+  $('syncLogout').onclick=async()=>{connected=false;epoch++;await client.auth.signOut();$('appMain').hidden=true;$('syncGate').hidden=false;};
+  setInterval(pull,3000);window.addEventListener('focus',pull);
+  async function restore(){try{client=supabase.createClient(PROJECT_URL,PUBLISHABLE_KEY);const {data}=await client.auth.getSession();if(data.session)await enter();}catch(e){$('syncMessage').textContent='再ログインしてください：'+e.message;}}
+  const num = v => {const t=String(v??'').normalize('NFKC').trim().replace(',', '.');return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)&&Number.isFinite(Number(t))?Number(t):NaN;};
+  const fmt = v => (Math.round((v + Number.EPSILON) * 100) / 100).toFixed(2);
+  const proteinFor = (amount, base, protein) => base > 0 ? amount / base * protein : 0;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function entryMaker(e) {
+    if (Object.prototype.hasOwnProperty.call(e,'maker')) return e.maker;
+    const matches=foods.filter(f=>f.name===e.name && f.base===e.base && f.protein===e.proteinPerBase);
+    return matches.length===1 ? matches[0].maker||'' : '';
+  }
+  function renderEntries() {
+    const total = entries.reduce((s,e)=>s+e.protein,0);
+    $('totalValue').textContent = fmt(total); $('listTotal').textContent = fmt(total)+'g';
+    $('totalCount').textContent = `食品 ${entries.length}品`;
+    $('entries').innerHTML = entries.length ? entries.map((e,i)=>`
+      <div class="food-row">
+        <div><div class="food-name">${esc(e.name)} ${entryMaker(e)?`<span class="pill">${esc(entryMaker(e))}</span>`:''}</div><div class="food-meta">${fmt(e.amount)}g</div></div>
+        <div class="food-protein">${fmt(e.protein)}g</div>
+        <button class="icon-btn" data-remove-entry="${i}" aria-label="削除">×</button>
+      </div>`).join('') : '<div class="empty">まだ食品が追加されていないよ。</div>';
+  }
+  function renderFoodSelect() {
+    const select=$('foodSelect');
+    const current=select.value;
+    const q=$('foodFilter').value.trim().normalize('NFKC').toLowerCase();
+    const matches=foods.filter(f=>`${f.name} ${f.maker||''} ${f.product||''}`.normalize('NFKC').toLowerCase().includes(q));
+    const favs=matches.filter(f=>f.favorite).sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+    const others=matches.filter(f=>!f.favorite).sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+    const option=f=>`<option value="${esc(f.id)}">${esc(f.name)}${f.maker?'（'+esc(f.maker)+'）':''}</option>`;
+    select.innerHTML='<option value="">'+(matches.length?'ここから選んでね':'該当する食品がありません')+'</option>'+
+      (favs.length?'<optgroup label="★ お気に入り">'+favs.map(option).join('')+'</optgroup>':'')+
+      (others.length?'<optgroup label="すべての食品">'+others.map(option).join('')+'</optgroup>':'');
+    if(matches.some(f=>f.id===current)) select.value=current; else $('entryAmount').value='';
+    updatePreview();
+  }
+  function updatePreview() {
+    const f=foods.find(x=>x.id===$('foodSelect').value);
+    const amount=$('entryAmount').value;
+    $('selectedMaker').classList.toggle('hidden',!f?.maker);
+    $('selectedMaker').innerHTML=f?.maker?'<span class="pill">'+esc(f.maker)+'</span>':'';
+    const valid=!!f && amount!=='' && num(amount)>=0;
+    $('entryAmount').disabled=!f;
+    $('addEntry').disabled=!valid;
+    $('previewProtein').textContent=valid?fmt(proteinFor(num(amount),f.base,f.protein)):'—';
+  }
+  function renderFavorites() {
+    const list = foods.filter(f=>f.favorite);
+    $('favoriteList').innerHTML = list.length ? list.map(f=>`
+      <div class="food-pick">
+        <div class="food-pick-main"><strong>${esc(f.name)}</strong> ${f.maker?`<span class="pill">${esc(f.maker)}</span>`:''}<small>${fmt(f.protein)}g / ${fmt(f.base)}g</small></div>
+        <button class="btn btn-light" data-pick="${esc(f.id)}">使う</button>
+      </div>`).join('') : '<div class="empty">お気に入りはまだないよ。食品データから★をつけてね。</div>';
+  }
+  function renderManage() {
+    const q = $('manageSearch').value.trim().toLowerCase();
+    const list = foods.filter(f=>`${f.name} ${f.maker} ${f.product}`.toLowerCase().includes(q));
+    $('manageList').innerHTML = list.length ? list.map(f=>`
+      <div class="food-row">
+        <div><div class="food-name">${esc(f.name)} ${f.favorite?'<span class="star">★</span>':''}</div><div class="food-meta">${fmt(f.protein)}g / ${fmt(f.base)}g${f.maker?' · '+esc(f.maker):''}</div></div>
+        <button class="icon-btn" data-fav="${esc(f.id)}" title="お気に入り切替">${f.favorite?'★':'☆'}</button>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-light" data-edit="${esc(f.id)}">編集</button><button class="btn btn-danger" data-delete="${esc(f.id)}">削除</button></div>
+      </div>`).join('') : '<div class="empty">該当する食品がないよ。</div>';
+  }
+  function renderAll(){renderEntries();renderFoodSelect();renderFavorites();renderManage();}
+  function pickFood(id) {
+    $('foodFilter').value=''; renderFoodSelect();
+    $('foodSelect').value=id;
+    $('entryAmount').value='';
+    updatePreview();
+    document.querySelector('[data-tab="calc"]').click();
+    $('entryAmount').focus();
+  }
+  function addEntry() {
+    const f=foods.find(x=>x.id===$('foodSelect').value), amount=num($('entryAmount').value);
+    if(!f || $('entryAmount').value==='' || !(amount>=0)){alert('食べるものと量を選んでね。');return;}
+    entries.push({name:f.name,maker:f.maker||'',amount,protein:proteinFor(amount,f.base,f.protein),base:f.base,proteinPerBase:f.protein});
+    save();renderEntries();$('foodSelect').value='';$('foodFilter').value='';$('entryAmount').value='';renderFoodSelect();
+  }
+  function addManualEntry(saveFood=false) {
+    const name=$('manualName').value.trim(),amount=num($('manualAmount').value),base=num($('manualBase').value),protein=num($('manualProtein').value);
+    if(!name||$('manualAmount').value===''||$('manualProtein').value===''||!(amount>=0)||!(base>0)||!(protein>=0)){alert('食べるもの・食べる量・基準重量・たんぱく質量を確認してね。');return;}
+    entries.push({name,maker:'',amount,protein:proteinFor(amount,base,protein),base,proteinPerBase:protein});
+    if(saveFood){
+      const existing=foods.find(f=>f.name===name);
+      if(existing){if(!confirm('同じ名前の食品データがあるよ。上書きする？')){entries.pop();return;}foods=foods.map(f=>f.id===existing.id?{...f,base,protein}:f);}
+      else foods.push({id:`food-${Date.now()}`,name,base,protein,maker:'',product:'',source:'',favorite:false});
+    }
+    save();renderAll();$('manualAmount').value='';
+  }
+  function openModal(food=null) {
+    editingId=food?.id ?? null;
+    $('modalTitle').textContent=food?'食品データを編集':'食品を登録';
+    $('modalName').value=food?.name??''; $('modalBase').value=food?.base??100; $('modalProtein').value=food?.protein??'';
+    $('modalMaker').value=food?.maker??''; $('modalProduct').value=food?.product??''; $('modalSource').value=food?.source??'';
+    $('foodModal').classList.add('open');
+  }
+  function closeModal(){$('foodModal').classList.remove('open');}
+  function saveModal() {
+    const name=$('modalName').value.trim(), base=num($('modalBase').value), protein=num($('modalProtein').value);
+    if(!name || !(base>0) || $('modalProtein').value==='' || !(protein>=0)){alert('食品名・基準重量・たんぱく質量を確認してね。');return;}
+    const item={id:editingId||`food-${Date.now()}-${Math.random().toString(16).slice(2)}`,name,base,protein,maker:$('modalMaker').value.trim(),product:$('modalProduct').value.trim(),source:$('modalSource').value.trim(),favorite:foods.find(f=>f.id===editingId)?.favorite||false};
+    if(editingId) foods=foods.map(f=>f.id===editingId?item:f); else foods.push(item);
+    save();closeModal();renderAll();
+  }
+  function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"';}
+  function exportCsv(){
+    const rows=[['食品名','基準重量g','たんぱく質g','メーカー','正式な商品名','情報源','お気に入り'],...foods.map(f=>[f.name,f.base,f.protein,f.maker,f.product,f.source,f.favorite?'1':'0'])];
+    const csv='\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    const a=document.createElement('a');a.href=url;a.download='protein-foods.csv';a.click();URL.revokeObjectURL(url);
+  }
+  function parseCsv(text) {
+    const rows=[];let row=[],cell='',quoted=false;
+    for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')quoted=false;else cell+=c;}else{if(c==='"')quoted=true;else if(c===','){row.push(cell);cell='';}else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell='';}else if(c!=='\r')cell+=c;}}
+    if(cell.length||row.length){row.push(cell);rows.push(row);} return rows;
+  }
+  async function importCsv(file) {
+    if(!file)return;
+    const text=await file.text();const rows=parseCsv(text.replace(/^\uFEFF/,''));
+    if(rows.length<2){alert('CSVにデータが見つからなかったよ。');return;}
+    const header=rows[0].map(x=>x.trim());
+    const idx=(...names)=>header.findIndex(h=>names.includes(h));
+    const ni=idx('食品名','name'),bi=idx('基準重量g','基準重量','base'),pi=idx('たんぱく質g','たんぱく質','protein');
+    if(ni<0||bi<0||pi<0){alert('CSVの見出しに「食品名」「基準重量g」「たんぱく質g」が必要だよ。');return;}
+    let count=0;
+    for(const r of rows.slice(1)){
+      const name=(r[ni]||'').trim(),base=num(r[bi]),protein=num(r[pi]);if(!r[pi]?.trim()||!name||!(base>0)||!Number.isFinite(protein)||protein<0)continue;
+      const mi=idx('メーカー','maker'),pri=idx('正式な商品名','商品名','product'),si=idx('情報源','情報源URL','source'),fi=idx('お気に入り','favorite');
+      const existing=foods.find(f=>f.name===name);
+      const item={id:existing?.id||`csv-${Date.now()}-${count}`,name,base,protein,maker:mi>=0?r[mi]||'':'',product:pri>=0?r[pri]||'':'',source:si>=0?r[si]||'':'',favorite:fi>=0?(r[fi]==='1'||r[fi]==='true'):(existing?.favorite||false)};
+      if(existing)foods=foods.map(f=>f.id===existing.id?item:f);else foods.push(item);
+      count++;
+    }
+    save();renderAll();$('importCsv').value='';alert(`${count}件の食品データを取り込んだよ。`);
+  }
+  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===`panel-${b.dataset.tab}`));
+  }));
+  $('manageSearch').addEventListener('input',renderManage);
+  $('foodFilter').addEventListener('input',renderFoodSelect);
+  $('foodSelect').addEventListener('change',()=>{ $('entryAmount').value=''; updatePreview(); });
+  $('entryAmount').addEventListener('input',updatePreview);
+  $('addEntry').addEventListener('click',addEntry);
+  $('toggleManual').addEventListener('click',()=>{
+    const box=$('manualEntry');box.classList.toggle('hidden');
+    $('toggleManual').textContent=box.classList.contains('hidden')?'＋ 食品データにないものを入力する':'− 手入力欄を閉じる';
+  });
+  $('addManualEntry').addEventListener('click',()=>addManualEntry(false));
+  $('saveManualFood').addEventListener('click',()=>addManualEntry(true));
+  $('entries').addEventListener('click',e=>{const b=e.target.closest('[data-remove-entry]');if(b){entries.splice(Number(b.dataset.removeEntry),1);save();renderEntries();}});
+  document.body.addEventListener('click',e=>{
+    const p=e.target.closest('[data-pick]');if(p)pickFood(p.dataset.pick);
+    const f=e.target.closest('[data-fav]');if(f){const item=foods.find(x=>x.id===f.dataset.fav);if(item)item.favorite=!item.favorite;save();renderAll();}
+    const del=e.target.closest('[data-delete]');if(del){openDelete(del.dataset.delete);return;}
+    const ed=e.target.closest('[data-edit]');if(ed)openModal(foods.find(x=>x.id===ed.dataset.edit));
+  });
+  let pendingDelete=null;
+  function openDelete(id){
+    const item=foods.find(x=>String(x.id)===String(id));if(!item)return;
+    pendingDelete=item.id;$('deleteMessage').textContent='「'+item.name+'」を削除しますか？';$('deleteModal').classList.add('open');
+  }
+  function closeDelete(){pendingDelete=null;$('deleteModal').classList.remove('open');}
+  $('cancelDelete').addEventListener('click',closeDelete);
+  $('confirmDelete').addEventListener('click',()=>{
+    if(pendingDelete===null)return;
+    const next=foods.filter(x=>x.id!==pendingDelete);
+    const nextEntries=entries.map(e=>({...e,maker:entryMaker(e)}));
+    foods=next;entries=nextEntries;save();
+    closeDelete();renderAll();
+  });
+  $('deleteModal').addEventListener('click',e=>{if(e.target===$('deleteModal'))closeDelete();});
+  $('clearEntries').addEventListener('click',()=>{if(entries.length&&confirm('今回の食品をすべてクリアする？')){entries=[];save();renderEntries();}});
+  $('newFood').addEventListener('click',()=>openModal());
+  $('closeModal').addEventListener('click',closeModal);$('cancelModal').addEventListener('click',closeModal);$('saveModal').addEventListener('click',saveModal);
+  $('foodModal').addEventListener('click',e=>{if(e.target===$('foodModal'))closeModal();});
+  $('exportCsv').addEventListener('click',exportCsv);
+  $('importCsv').addEventListener('change',e=>importCsv(e.target.files[0]));
+  renderAll();restore();
+})();
+</script>
+</body>
+</html>
