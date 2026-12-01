@@ -138,7 +138,7 @@
         </div>
         <div id="manualEntry" class="hidden" style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line)">
           <div class="field-grid">
-            <div class="full"><label for="manualName">食べるもの</label><input id="manualName" placeholder="例：手作りおかゆ"></div>
+            <div class="full"><label for="manualName">食べるもの</label><input id="manualName" type="text" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" name="food-entry-manualname" placeholder="例：手作りおかゆ"></div>
             <div><label for="manualAmount">食べる量（g）</label><input id="manualAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="例：70"></div>
             <div><label for="manualBase">基準重量（g）</label><input id="manualBase" type="text" inputmode="decimal" autocomplete="off" value="100"></div>
             <div class="full"><label for="manualProtein">基準重量あたりのたんぱく質（g）</label><input id="manualProtein" type="text" inputmode="decimal" autocomplete="off" placeholder="例：5.2"></div>
@@ -179,7 +179,7 @@
         <p class="hint">CSVは「食品名,基準重量g,たんぱく質g,メーカー,正式な商品名,情報源,単位,初期入力値」の列に対応（旧CSVも利用可能）。文字コードはUTF-8がおすすめ。</p>
       </div>
       <div class="card">
-        <div class="search-row"><input id="manageSearch" type="search" placeholder="登録食品を検索"></div>
+        <div class="search-row"><input id="manageSearch" type="search" autocomplete="off" autocapitalize="none" placeholder="登録食品を検索"></div>
         <div id="manageList" class="food-list"></div>
       </div>
       <div class="notice">食品データと計算内容は共有されます。CSVでバックアップできます。</div>
@@ -198,12 +198,12 @@
     <div class="modal">
       <div class="modal-head"><h2 id="modalTitle">食品を登録</h2><button class="icon-btn" id="closeModal" aria-label="閉じる">✕</button></div>
       <div class="field-grid">
-        <div class="full"><label for="modalName">食品名 *</label><input id="modalName" placeholder="例：絹ごし豆腐"></div>
+        <div class="full"><label for="modalName">食品名 *</label><input id="modalName" type="text" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" name="food-entry-modalname" placeholder="例：絹ごし豆腐"></div>
         <div><label for="modalBase">基準量 *</label><input id="modalBase" type="text" inputmode="decimal" autocomplete="off" value="100"></div>
         <div><label for="modalProtein">たんぱく質（g）*</label><input id="modalProtein" type="text" inputmode="decimal" autocomplete="off"></div>
-        <div><label for="modalUnit">単位</label><select id="modalUnit"><option>g</option><option>本</option><option>個</option><option>枚</option><option>袋</option><option>カップ</option><option>ml</option></select></div><div><label for="modalInitial">初期入力値（任意）</label><input id="modalInitial" inputmode="decimal" placeholder="空欄なら自動設定"></div><div><label for="modalMaker">メーカー</label><input id="modalMaker" placeholder="例：和光堂"></div>
-        <div><label for="modalProduct">正式な商品名</label><input id="modalProduct" placeholder="パッケージ記載の商品名など"></div>
-        <div class="full"><label for="modalSource">情報源URL・メモ</label><input id="modalSource" placeholder="公式サイトURLなど"></div>
+        <div><label for="modalUnit">単位</label><select id="modalUnit"><option>g</option><option>本</option><option>個</option><option>枚</option><option>袋</option><option>カップ</option><option>ml</option></select></div><div><label for="modalInitial">初期入力値（任意）</label><input id="modalInitial" type="text" autocomplete="off" inputmode="decimal" placeholder="空欄なら自動設定"></div><div><label for="modalMaker">メーカー</label><input id="modalMaker" type="text" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" name="food-entry-modalmaker" placeholder="例：和光堂"></div>
+        <div><label for="modalProduct">正式な商品名</label><input id="modalProduct" type="text" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" name="food-entry-modalproduct" placeholder="パッケージ記載の商品名など"></div>
+        <div class="full"><label for="modalSource">情報源URL・メモ</label><input id="modalSource" type="text" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" name="food-entry-modalsource" placeholder="公式サイトURLなど"></div>
       </div>
       <div class="btn-row">
         <button class="btn btn-primary" id="saveModal">保存する</button>
@@ -425,8 +425,11 @@
     document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
     document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===`panel-${b.dataset.tab}`));
   }));
-  $('manageSearch').addEventListener('input',renderManage);
-  $('foodFilter').addEventListener('input',renderFoodSelect);
+  for(const [id,render] of [['manageSearch',renderManage],['foodFilter',renderFoodSelect]]){
+    const field=$(id);
+    field.addEventListener('input',e=>{if(!e.isComposing)render();});
+    field.addEventListener('compositionend',render);
+  }
   $('foodSelect').addEventListener('change',selectAmount);
   $('fractions').addEventListener('click',e=>{const b=e.target.closest('[data-ratio]');const f=foods.find(x=>x.id===$('foodSelect').value);if(b&&initialOf(f)!=null){$('entryAmount').value=String(Math.round(initialOf(f)*Number(b.dataset.ratio)*1000000)/1000000);updatePreview();}});
   $('entryAmount').addEventListener('input',updatePreview);
