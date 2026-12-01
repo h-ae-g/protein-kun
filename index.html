@@ -83,16 +83,20 @@
       .food-row { gap:7px; }
       .tab { font-size:12px; padding:10px 4px; }
     }
+    .header-mascot { width:64px; height:64px; object-fit:contain; flex-shrink:0; }
+    .login-mascot { display:block; width:136px; height:136px; object-fit:contain; margin:0 auto 12px; }
+    #syncGate h1, #syncMessage { text-align:center; }
+    @media(max-width:480px){ .header-mascot {width:48px;height:48px;} header h1 {font-size:clamp(18px,5vw,23px);} }
   </style>
 </head>
 <body>
-  <section class="wrap" id="syncGate"><div class="card"><h1>たんぱく質を計算するくん</h1><p id="syncMessage">共有データに接続してください。</p><label>メールアドレス</label><input id="syncEmail" type="email" autocomplete="username"><label>パスワード</label><input id="syncPassword" type="password" autocomplete="current-password"><div class="btn-row"><button class="btn btn-primary" id="syncLogin">ログイン</button></div></div></section><main class="wrap" id="appMain" hidden>
+  <section class="wrap" id="syncGate"><div class="card"><img class="login-mascot" src="./mascot.png" alt="" width="136" height="136"><h1>たんぱく質を計算するくん</h1><p id="syncMessage">共有データに接続してください。</p><label>メールアドレス</label><input id="syncEmail" type="email" autocomplete="username"><label>パスワード</label><input id="syncPassword" type="password" autocomplete="current-password"><div class="btn-row"><button class="btn btn-primary" id="syncLogin">ログイン</button></div></div></section><main class="wrap" id="appMain" hidden>
     <header>
       <div>
         <h1>たんぱく質を計算するくん</h1>
         <div class="subtitle">食べる量から、たんぱく質量をかんたん計算。</div><div class="hint">初期登録値は参考値です。実際の食品表示を確認してください。</div>
       </div>
-      <span aria-hidden="true" style="font-size:30px">🥚</span>
+      <img class="header-mascot" src="./mascot.png" alt="" width="64" height="64">
     </header>
 
     <div class="notice" id="syncStatus" role="status"></div><button class="btn btn-quiet" id="syncLogout">ログアウト</button><nav class="tabs" aria-label="メニュー">
